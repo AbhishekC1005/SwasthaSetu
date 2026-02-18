@@ -167,3 +167,18 @@ async def get_all_doctors(
 
     doctors = await db.users.find(query).to_list(length=50)
     return [UserResponse(**doc) for doc in doctors]
+
+
+@router.get("/{doctor_id}", response_model=UserResponse)
+async def get_doctor_by_id(
+    doctor_id: str,
+    db: AsyncIOMotorDatabase = Depends(get_database)
+):
+    """Get doctor's public profile"""
+    try:
+        doc = await db.users.find_one({"_id": ObjectId(doctor_id), "role": UserRole.DOCTOR})
+    except:
+        raise HTTPException(status_code=400, detail="Invalid doctor ID")
+    if not doc:
+        raise HTTPException(status_code=404, detail="Doctor not found")
+    return UserResponse(**doc)
