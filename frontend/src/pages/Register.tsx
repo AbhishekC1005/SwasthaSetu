@@ -1,158 +1,152 @@
-
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import api from '../api';
-import { User, Lock, Mail, ArrowRight, ShieldCheck, Stethoscope } from 'lucide-react';
-import type { ApiError } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { Heart, Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-const Register: React.FC = () => {
-    const [formData, setFormData] = useState({
-        email: '',
-        password: '',
-        fullName: '',
-        role: 'patient' as 'doctor' | 'patient'
-    });
-    const navigate = useNavigate();
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
+export default function Register() {
+  const navigate = useNavigate();
+  const { register, user } = useAuth();
+  const [form, setForm] = useState({
+    full_name: '', email: '', password: '', confirm_password: '',
+    role: 'patient', specialization: '', phone: '', age: '', gender: ''
+  });
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-        setFormData({ ...formData, [e.target.name]: e.target.value });
-    };
+  React.useEffect(() => {
+    if (user) navigate(user.role === 'doctor' ? '/doctor' : '/patient');
+  }, [user, navigate]);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        setError('');
-        try {
-            await api.post('/auth/register', {
-                email: formData.email,
-                password: formData.password,
-                full_name: formData.fullName,
-                role: formData.role
-            });
-            navigate('/login');
-        } catch (err) {
-            const error = err as ApiError;
-            setError(error.response?.data?.detail || 'Registration failed. Please try again.');
-        } finally {
-            setLoading(false);
-        }
-    };
+  const update = (k: string, v: string) => setForm(p => ({ ...p, [k]: v }));
 
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 relative overflow-hidden">
-            {/* Background Decorations */}
-            <div className="absolute top-[-10%] right-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[100px] animate-float opacity-60"></div>
-            <div className="absolute bottom-[-10%] left-[-10%] w-[40%] h-[40%] bg-accent/20 rounded-full blur-[100px] animate-float opacity-60" style={{ animationDelay: '2s' }}></div>
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (form.password !== form.confirm_password) { toast.error('Passwords do not match'); return; }
+    if (form.password.length < 8) { toast.error('Password must be at least 8 characters'); return; }
+    setLoading(true);
+    try {
+      const payload: any = {
+        full_name: form.full_name, email: form.email,
+        password: form.password, role: form.role, phone: form.phone
+      };
+      if (form.role === 'doctor') payload.specialization = form.specialization;
+      if (form.role === 'patient') { payload.age = parseInt(form.age) || 0; payload.gender = form.gender; }
+      await register(payload);
+      toast.success('Account created successfully!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Registration failed');
+    }
+    setLoading(false);
+  };
 
-            <div className="relative z-10 w-full max-w-md p-6">
-                <div className="glass p-8 rounded-3xl shadow-2xl border border-white/50">
-                    <div className="text-center mb-8">
-                        <div className="inline-flex p-3 bg-primary/10 rounded-2xl mb-4 text-primary">
-                            <ShieldCheck className="w-8 h-8" />
-                        </div>
-                        <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Join Swastha Setu</h2>
-                        <p className="text-slate-500 mt-2">Start your health journey today</p>
-                    </div>
-
-                    {error && (
-                        <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-medium flex items-center gap-2 animate-fade-in-up">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                            {error}
-                        </div>
-                    )}
-
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4 mb-2">
-                            <button
-                                type="button"
-                                onClick={() => setFormData({ ...formData, role: 'patient' })}
-                                className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${formData.role === 'patient' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-100 bg-white/50 text-slate-500 hover:border-primary/30'}`}
-                            >
-                                <User className="w-6 h-6 mb-2" />
-                                <span className="font-semibold text-sm">Patient</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setFormData({ ...formData, role: 'doctor' })}
-                                className={`flex flex-col items-center justify-center p-4 rounded-xl border-2 transition-all ${formData.role === 'doctor' ? 'border-primary bg-primary/5 text-primary' : 'border-slate-100 bg-white/50 text-slate-500 hover:border-primary/30'}`}
-                            >
-                                <Stethoscope className="w-6 h-6 mb-2" />
-                                <span className="font-semibold text-sm">Doctor</span>
-                            </button>
-                        </div>
-
-                        <div className="space-y-1">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Full Name</label>
-                            <div className="relative group">
-                                <User className="absolute left-4 top-3.5 h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
-                                <input
-                                    type="text"
-                                    name="fullName"
-                                    value={formData.fullName}
-                                    onChange={handleChange}
-                                    className="w-full pl-12 pr-4 py-3 bg-white/50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-slate-400"
-                                    placeholder="John Doe"
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-1">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Email</label>
-                            <div className="relative group">
-                                <Mail className="absolute left-4 top-3.5 h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
-                                <input
-                                    type="email"
-                                    name="email"
-                                    value={formData.email}
-                                    onChange={handleChange}
-                                    className="w-full pl-12 pr-4 py-3 bg-white/50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-slate-400"
-                                    placeholder="john@example.com"
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <div className="space-y-1">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Password</label>
-                            <div className="relative group">
-                                <Lock className="absolute left-4 top-3.5 h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
-                                <input
-                                    type="password"
-                                    name="password"
-                                    value={formData.password}
-                                    onChange={handleChange}
-                                    className="w-full pl-12 pr-4 py-3 bg-white/50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-slate-400"
-                                    placeholder="Create a strong password"
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-primary text-white py-3.5 rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 mt-4"
-                        >
-                            {loading ? 'Creating Account...' : 'Create Account'}
-                            {!loading && <ArrowRight className="w-5 h-5" />}
-                        </button>
-                    </form>
-
-                    <div className="mt-8 text-center">
-                        <p className="text-slate-600 text-sm">
-                            Already have an account?{' '}
-                            <Link to="/login" className="text-primary font-bold hover:underline">
-                                Sign In
-                            </Link>
-                        </p>
-                    </div>
-                </div>
-            </div>
+  return (
+    <div className="min-h-screen flex" data-testid="register-page">
+      <div className="hidden lg:flex lg:w-1/2 relative items-center justify-center p-12">
+        <div className="absolute inset-0">
+          <img src="https://images.pexels.com/photos/7108324/pexels-photo-7108324.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940" alt="" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-primary-900/80" />
         </div>
-    );
-};
+        <div className="relative z-10 max-w-md">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+              <Heart className="w-5 h-5 text-white" />
+            </div>
+            <span className="font-heading text-2xl font-bold text-white">SwasthaSetu</span>
+          </div>
+          <h2 className="font-heading text-3xl font-bold text-white mb-4">Join SwasthaSetu Today</h2>
+          <p className="text-primary-200 text-lg leading-relaxed">Whether you're a healthcare provider or a patient seeking quality care, SwasthaSetu connects you to a better health experience.</p>
+        </div>
+      </div>
 
-export default Register;
+      <div className="flex-1 flex items-center justify-center p-6 md:p-12 overflow-y-auto">
+        <div className="w-full max-w-md">
+          <div className="lg:hidden flex items-center gap-2 mb-6">
+            <Heart className="w-6 h-6 text-primary-600" />
+            <span className="font-heading text-xl font-bold">SwasthaSetu</span>
+          </div>
+
+          <h1 className="font-heading text-2xl font-bold mb-2">Create your account</h1>
+          <p className="text-text-secondary mb-6">Fill in your details to get started</p>
+
+          {/* Role toggle */}
+          <div className="flex rounded-lg border border-surface-border p-1 mb-6 bg-surface-dim">
+            {['patient', 'doctor'].map(r => (
+              <button key={r} onClick={() => update('role', r)} className={`flex-1 py-2 rounded-md text-sm font-medium capitalize transition-colors ${form.role === r ? 'bg-primary-600 text-white shadow-sm' : 'text-text-secondary hover:text-text'}`} data-testid={`role-${r}-btn`}>
+                {r === 'patient' ? 'Patient' : 'Doctor'}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Full Name</label>
+              <input type="text" value={form.full_name} onChange={e => update('full_name', e.target.value)} placeholder="Dr. John Doe" className="w-full h-10 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" required data-testid="register-name-input" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Email</label>
+              <input type="email" value={form.email} onChange={e => update('email', e.target.value)} placeholder="you@example.com" className="w-full h-10 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" required data-testid="register-email-input" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Phone</label>
+              <input type="tel" value={form.phone} onChange={e => update('phone', e.target.value)} placeholder="+91 9876543210" className="w-full h-10 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" data-testid="register-phone-input" />
+            </div>
+
+            {form.role === 'doctor' && (
+              <div>
+                <label className="block text-sm font-medium mb-1.5">Specialization</label>
+                <select value={form.specialization} onChange={e => update('specialization', e.target.value)} className="w-full h-10 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" data-testid="register-specialization-select">
+                  <option value="">Select specialization</option>
+                  {['General Medicine', 'Cardiology', 'Dermatology', 'Orthopedics', 'Pediatrics', 'Neurology', 'Psychiatry', 'Gynecology', 'ENT', 'Ophthalmology', 'Endocrinology', 'Pulmonology', 'Gastroenterology', 'Urology', 'Oncology'].map(s => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {form.role === 'patient' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm font-medium mb-1.5">Age</label>
+                  <input type="number" value={form.age} onChange={e => update('age', e.target.value)} placeholder="25" className="w-full h-10 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" data-testid="register-age-input" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1.5">Gender</label>
+                  <select value={form.gender} onChange={e => update('gender', e.target.value)} className="w-full h-10 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" data-testid="register-gender-select">
+                    <option value="">Select</option>
+                    <option value="male">Male</option>
+                    <option value="female">Female</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Password</label>
+              <div className="relative">
+                <input type={showPw ? 'text' : 'password'} value={form.password} onChange={e => update('password', e.target.value)} placeholder="Min 8 characters" className="w-full h-10 px-4 pr-10 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" required data-testid="register-password-input" />
+                <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text">
+                  {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Confirm Password</label>
+              <input type="password" value={form.confirm_password} onChange={e => update('confirm_password', e.target.value)} placeholder="Re-enter password" className="w-full h-10 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 transition-shadow" required data-testid="register-confirm-password-input" />
+            </div>
+
+            <button type="submit" disabled={loading} className="w-full h-11 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 disabled:opacity-60 transition-colors flex items-center justify-center gap-2 mt-2" data-testid="register-submit-btn">
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span>Create Account</span><ArrowRight className="w-4 h-4" /></>}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-text-secondary">
+            Already have an account?{' '}
+            <Link to="/login" className="text-primary-600 font-medium hover:underline" data-testid="login-link">Sign in</Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}

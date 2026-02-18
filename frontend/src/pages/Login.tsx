@@ -1,116 +1,113 @@
 import React, { useState } from 'react';
-import { useAuth } from '../context/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
-import api from '../api';
-import { Lock, Mail, ArrowRight, Heart } from 'lucide-react';
-import type { ApiError } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { Heart, Eye, EyeOff, ArrowRight, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-const Login: React.FC = () => {
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
-    const { login } = useAuth();
-    const navigate = useNavigate();
-    const [error, setError] = useState('');
-    const [loading, setLoading] = useState(false);
+export default function Login() {
+  const navigate = useNavigate();
+  const { login, user } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        setLoading(true);
-        setError('');
-        try {
-            const formData = new FormData();
-            formData.append('username', email);
-            formData.append('password', password);
+  React.useEffect(() => {
+    if (user) navigate(user.role === 'doctor' ? '/doctor' : '/patient');
+  }, [user, navigate]);
 
-            const res = await api.post('/auth/token', formData);
-            login(res.data.access_token);
-            navigate('/dashboard');
-        } catch (err) {
-            const error = err as ApiError;
-            setError(error.response?.data?.detail || 'Invalid email or password. Please try again.');
-        } finally {
-            setLoading(false);
-        }
-    };
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      await login(email, password);
+      toast.success('Welcome back!');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Invalid credentials');
+    }
+    setLoading(false);
+  };
 
-    return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50 relative overflow-hidden">
-            {/* Background Decorations */}
-            <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/20 rounded-full blur-[100px] animate-float opacity-60"></div>
-            <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/20 rounded-full blur-[100px] animate-float opacity-60" style={{ animationDelay: '2s' }}></div>
-
-            <div className="relative z-10 w-full max-w-md p-8 pt-10">
-                <div className="glass p-8 rounded-3xl shadow-2xl border border-white/50">
-                    <div className="text-center mb-8">
-                        <Link to="/" className="inline-flex p-3 bg-primary/10 rounded-2xl mb-4 text-primary hover:bg-primary/20 transition-colors">
-                            <Heart className="w-8 h-8" fill="currentColor" fillOpacity={0.2} />
-                        </Link>
-                        <h2 className="text-3xl font-bold text-slate-900 tracking-tight">Welcome Back</h2>
-                        <p className="text-slate-500 mt-2">Sign in to access your health dashboard</p>
-                    </div>
-
-                    {error && (
-                        <div className="mb-6 p-4 bg-red-50 border border-red-100 text-red-600 rounded-xl text-sm font-medium flex items-center gap-2 animate-fade-in-up">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                            {error}
-                        </div>
-                    )}
-
-                    <form onSubmit={handleSubmit} className="space-y-5">
-                        <div className="space-y-1">
-                            <label className="text-sm font-semibold text-slate-700 ml-1">Email</label>
-                            <div className="relative group">
-                                <Mail className="absolute left-4 top-3.5 h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
-                                <input
-                                    type="email"
-                                    value={email}
-                                    onChange={(e) => setEmail(e.target.value)}
-                                    className="w-full pl-12 pr-4 py-3 bg-white/50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-slate-400"
-                                    placeholder="Enter your email"
-                                    required
-                                />
-                            </div>
-                        </div>
-                        <div className="space-y-1">
-                            <div className="flex justify-between items-center ml-1">
-                                <label className="text-sm font-semibold text-slate-700">Password</label>
-                                <a href="#" className="text-xs font-medium text-primary hover:text-primary-dark">Forgot password?</a>
-                            </div>
-                            <div className="relative group">
-                                <Lock className="absolute left-4 top-3.5 h-5 w-5 text-gray-400 group-focus-within:text-primary transition-colors" />
-                                <input
-                                    type="password"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    className="w-full pl-12 pr-4 py-3 bg-white/50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all placeholder:text-slate-400"
-                                    placeholder="Enter your password"
-                                    required
-                                />
-                            </div>
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full bg-primary text-white py-3.5 rounded-xl font-bold shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 mt-2"
-                        >
-                            {loading ? 'Signing in...' : 'Sign In'}
-                            {!loading && <ArrowRight className="w-5 h-5" />}
-                        </button>
-                    </form>
-
-                    <div className="mt-8 text-center">
-                        <p className="text-slate-600 text-sm">
-                            Don't have an account?{' '}
-                            <Link to="/register" className="text-primary font-bold hover:underline">
-                                Create Account
-                            </Link>
-                        </p>
-                    </div>
-                </div>
+  return (
+    <div className="min-h-screen flex" data-testid="login-page">
+      <div className="hidden lg:flex lg:w-1/2 bg-primary-900 relative items-center justify-center p-12">
+        <div className="absolute inset-0 bg-gradient-to-br from-primary-800 to-primary-950" />
+        <div className="relative z-10 max-w-md">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+              <Heart className="w-5 h-5 text-white" />
             </div>
+            <span className="font-heading text-2xl font-bold text-white">SwasthaSetu</span>
+          </div>
+          <h2 className="font-heading text-3xl font-bold text-white mb-4">Welcome Back, Doctor</h2>
+          <p className="text-primary-200 text-lg leading-relaxed">Access your patient dashboard, manage appointments, and communicate securely with your patients.</p>
+          <div className="mt-12 space-y-4">
+            {['AI-powered patient insights', 'Real-time health monitoring', 'Secure HIPAA-compliant messaging'].map((t, i) => (
+              <div key={i} className="flex items-center gap-3 text-primary-100">
+                <div className="w-6 h-6 rounded-full bg-primary-700 flex items-center justify-center text-xs">&#10003;</div>
+                <span className="text-sm">{t}</span>
+              </div>
+            ))}
+          </div>
         </div>
-    );
-};
+      </div>
 
-export default Login;
+      <div className="flex-1 flex items-center justify-center p-6 md:p-12">
+        <div className="w-full max-w-md">
+          <div className="lg:hidden flex items-center gap-2 mb-8">
+            <Heart className="w-6 h-6 text-primary-600" />
+            <span className="font-heading text-xl font-bold">SwasthaSetu</span>
+          </div>
+
+          <h1 className="font-heading text-2xl font-bold mb-2">Sign in to your account</h1>
+          <p className="text-text-secondary mb-8">Enter your credentials to continue</p>
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Email</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => setEmail(e.target.value)}
+                placeholder="doctor@example.com"
+                className="w-full h-11 px-4 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-shadow"
+                required
+                data-testid="login-email-input"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1.5">Password</label>
+              <div className="relative">
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full h-11 px-4 pr-10 rounded-lg border border-surface-border bg-surface text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 focus:border-transparent transition-shadow"
+                  required
+                  data-testid="login-password-input"
+                />
+                <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text">
+                  {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-11 bg-primary-600 text-white rounded-lg font-medium hover:bg-primary-700 disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+              data-testid="login-submit-btn"
+            >
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><span>Sign In</span><ArrowRight className="w-4 h-4" /></>}
+            </button>
+          </form>
+
+          <p className="mt-6 text-center text-sm text-text-secondary">
+            Don't have an account?{' '}
+            <Link to="/register" className="text-primary-600 font-medium hover:underline" data-testid="register-link">Create account</Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
