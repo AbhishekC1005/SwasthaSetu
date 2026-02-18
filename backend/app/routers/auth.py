@@ -14,6 +14,8 @@ from app.core.config import settings
 from app.core.logger import logger
 from app.core.password_validator import validate_password
 from app.core.sanitizer import InputSanitizer
+from app.core.deps import get_current_user
+from pydantic import BaseModel
 
 router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
