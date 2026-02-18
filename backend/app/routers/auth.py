@@ -119,3 +119,66 @@ async def login_for_access_token(
     
     logger.success(f"Login successful for: {form_data.username} (role: {user['role']})")
     return {"access_token": access_token, "token_type": "bearer"}
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+
+
+@router.post("/login")
+async def login(req: LoginRequest, db: AsyncIOMotorDatabase = Depends(get_database)):
+    """JSON-based login endpoint."""
+    user = await db.users.find_one({"email": req.email})
+    if not user or not verify_password(req.password, user["hashed_password"]):
+        raise HTTPException(status_code=401, detail="Incorrect email or password")
+    
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    token_data = {
+        "sub": user["email"],
+        "role": user["role"],
+        "id": str(user["_id"]),
+        "full_name": user.get("full_name", "")
+    }
+    if "doctor_id" in user:
+        token_data["doctor_id"] = str(user["doctor_id"])
+    
+    access_token = create_access_token(data=token_data, expires_delta=access_token_expires)
+    user_response = UserResponse(**user)
+    return {"access_token": access_token, "token_type": "bearer", "user": user_response.dict(by_alias=True)}
+
+
+@router.get("/me")
+async def get_current_user_profile(
+    current_user: UserResponse = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database)
+):
+    """Get current user profile."""
+    from bson import ObjectId
+    user = await db.users.find_one({"_id": ObjectId(current_user.id)})
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    resp = UserResponse(**user)
+    return resp.dict(by_alias=True)
+
+
+@router.put("/profile")
+async def update_profile(
+    updates: dict,
+    current_user: UserResponse = Depends(get_current_user),
+    db: AsyncIOMotorDatabase = Depends(get_database)
+):
+    """Update user profile."""
+    from bson import ObjectId
+    # Remove protected fields
+    protected = {"email", "role", "hashed_password", "_id", "id", "password"}
+    clean_updates = {k: v for k, v in updates.items() if k not in protected}
+    
+    if not clean_updates:
+        raise HTTPException(status_code=400, detail="No valid fields to update")
+    
+    await db.users.update_one(
+        {"_id": ObjectId(current_user.id)},
+        {"$set": clean_updates}
+    )
+    return {"detail": "Profile updated successfully"}
