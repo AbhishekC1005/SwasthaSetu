@@ -121,7 +121,7 @@ async def logging_middleware(request: Request, call_next):
 logger.info(f"🌐 Configuring CORS for origins: {settings.CORS_ORIGINS}")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

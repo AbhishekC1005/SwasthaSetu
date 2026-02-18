@@ -145,6 +145,8 @@ async def get_patient_by_id(
     if not patient:
         raise HTTPException(status_code=404, detail="Patient not found")
     
+    return UserResponse(**patient)
+
 @router.get("/", response_model=List[UserResponse])
 async def get_all_doctors(
     specialization: Optional[str] = None,
