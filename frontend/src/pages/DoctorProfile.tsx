@@ -1,219 +1,85 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../context/AuthContext';
 import api from '../api';
-import { User, Save, Briefcase, Phone, Award, MapPin, Clock, Building2, FileText } from 'lucide-react';
+import { Camera, Loader2, Save, User } from 'lucide-react';
+import { toast } from 'sonner';
 
-const DoctorProfile: React.FC = () => {
+export default function DoctorProfile() {
+  const { user, updateUser } = useAuth();
+  const [form, setForm] = useState({ full_name: '', phone: '', specialization: '', bio: '', experience_years: '' });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-    const [formData, setFormData] = useState({
-        full_name: '',
-        email: '',
-        phone: '',
-        specialization: '',
-        experience_years: 0,
-        description: '',
-        timings: '',
-        hospital_name: '',
-        address: ''
-    });
-    const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    api.get('/auth/me').then(r => {
+      const d = r.data;
+      setForm({
+        full_name: d.full_name || '', phone: d.phone || '',
+        specialization: d.specialization || '', bio: d.bio || '',
+        experience_years: d.experience_years?.toString() || ''
+      });
+    }).catch(() => {}).finally(() => setLoading(false));
+  }, []);
 
-    useEffect(() => {
-        fetchProfile();
-    }, []);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = { ...form, experience_years: parseInt(form.experience_years) || 0 };
+      await api.put('/auth/profile', payload);
+      updateUser({ full_name: form.full_name, specialization: form.specialization });
+      toast.success('Profile updated');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Failed to update');
+    }
+    setSaving(false);
+  };
 
-    const fetchProfile = async () => {
-        try {
-            const res = await api.get('/patient/profile');
-            const data = res.data;
-            setFormData({
-                full_name: data.full_name || '',
-                email: data.email || '',
-                phone: data.phone || '',
-                specialization: data.specialization || 'General Physician',
-                experience_years: data.experience_years || 0,
-                description: data.description || '',
-                timings: data.timings || '',
-                hospital_name: data.hospital_name || '',
-                address: data.address || ''
-            });
-        } catch (err) {
-            console.error("Failed to load profile", err);
-        } finally {
-            setLoading(false);
-        }
-    };
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-primary-400" /></div>;
 
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        try {
-            await api.put('/doctor/profile', {
-                full_name: formData.full_name,
-                phone: formData.phone,
-                specialization: formData.specialization,
-                experience_years: Number(formData.experience_years),
-                description: formData.description,
-                timings: formData.timings,
-                hospital_name: formData.hospital_name,
-                address: formData.address
-            });
-            alert('Profile Updated Successfully');
-        } catch (err) {
-            console.error("Update failed", err);
-            alert('Failed to update profile');
-        }
-    };
-
-    if (loading) return <div className="p-10 text-center text-slate-400">Loading...</div>;
-
-    return (
-        <div className="p-8 max-w-4xl mx-auto font-sans">
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">Doctor Profile</h1>
-            <p className="text-slate-500 mb-8">Manage your professional details and account settings.</p>
-
-            <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
-                <div className="h-32 bg-gradient-to-r from-blue-600 to-primary"></div>
-
-                <div className="px-8 pb-8">
-                    <div className="relative -mt-12 mb-6 flex justify-between items-end">
-                        <div className="p-1.5 bg-white rounded-full">
-                            <div className="w-32 h-32 bg-slate-100 rounded-full flex items-center justify-center border-4 border-slate-50 shadow-sm text-slate-300">
-                                <User className="w-16 h-16" />
-                            </div>
-                        </div>
-                    </div>
-
-                    <form onSubmit={handleSubmit} className="space-y-6">
-                        {/* Basic Information */}
-                        <div>
-                            <h3 className="text-lg font-bold text-slate-900 mb-4">Basic Information</h3>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700">Full Name</label>
-                                    <div className="relative">
-                                        <User className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                        <input
-                                            value={formData.full_name}
-                                            onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                                            className="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700">Email (Read Only)</label>
-                                    <input
-                                        value={formData.email}
-                                        disabled
-                                        className="w-full px-4 py-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
-                                    />
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700">Phone Number</label>
-                                    <div className="relative">
-                                        <Phone className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                        <input
-                                            value={formData.phone}
-                                            onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                                            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                                            placeholder="+91..."
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700">Specialization</label>
-                                    <div className="relative">
-                                        <Award className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                        <input
-                                            value={formData.specialization}
-                                            onChange={e => setFormData({ ...formData, specialization: e.target.value })}
-                                            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                                        />
-                                    </div>
-                                </div>
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700">Experience (Years)</label>
-                                    <div className="relative">
-                                        <Briefcase className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                        <input
-                                            type="number"
-                                            value={formData.experience_years}
-                                            onChange={e => setFormData({ ...formData, experience_years: Number(e.target.value) })}
-                                            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Professional Details */}
-                        <div className="pt-6 border-t border-slate-100">
-                            <h3 className="text-lg font-bold text-slate-900 mb-4">Professional Details</h3>
-                            <div className="space-y-6">
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700">About / Description</label>
-                                    <div className="relative">
-                                        <FileText className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                        <textarea
-                                            value={formData.description}
-                                            onChange={e => setFormData({ ...formData, description: e.target.value })}
-                                            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none h-24 resize-none"
-                                            placeholder="Brief description about yourself, qualifications, expertise..."
-                                        />
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-bold text-slate-700">Hospital / Clinic Name</label>
-                                        <div className="relative">
-                                            <Building2 className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                            <input
-                                                value={formData.hospital_name}
-                                                onChange={e => setFormData({ ...formData, hospital_name: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                                                placeholder="e.g. City General Hospital"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div className="space-y-2">
-                                        <label className="text-sm font-bold text-slate-700">Consultation Timings</label>
-                                        <div className="relative">
-                                            <Clock className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                            <input
-                                                value={formData.timings}
-                                                onChange={e => setFormData({ ...formData, timings: e.target.value })}
-                                                className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
-                                                placeholder="e.g. Mon-Fri: 9AM-5PM"
-                                            />
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
-                                    <label className="text-sm font-bold text-slate-700">Address</label>
-                                    <div className="relative">
-                                        <MapPin className="absolute left-3 top-3 h-5 w-5 text-slate-400" />
-                                        <textarea
-                                            value={formData.address}
-                                            onChange={e => setFormData({ ...formData, address: e.target.value })}
-                                            className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none h-20 resize-none"
-                                            placeholder="Full address with city, state, pincode..."
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="pt-4 border-t border-slate-100 flex justify-end">
-                            <button type="submit" className="px-8 py-3 bg-primary text-white rounded-xl font-bold shadow-lg shadow-primary/30 hover:bg-primary-dark transition-all flex items-center gap-2">
-                                <Save className="h-5 w-5" /> Save Changes
-                            </button>
-                        </div>
-                    </form>
-                </div>
-            </div>
+  return (
+    <div className="max-w-2xl animate-fade-in" data-testid="doctor-profile-page">
+      <h1 className="font-heading text-2xl font-bold mb-6">My Profile</h1>
+      <div className="rounded-xl border border-surface-border bg-surface p-6">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="w-16 h-16 rounded-xl bg-primary-100 flex items-center justify-center text-primary-700 font-bold text-xl">
+            {user?.full_name?.charAt(0) || 'D'}
+          </div>
+          <div>
+            <p className="font-heading font-semibold text-lg">{user?.full_name}</p>
+            <p className="text-sm text-text-muted">{user?.email}</p>
+          </div>
         </div>
-    );
-};
-
-export default DoctorProfile;
+        <form onSubmit={save} className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Full Name</label>
+              <input value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-name-input" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Phone</label>
+              <input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-phone-input" />
+            </div>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Specialization</label>
+              <input value={form.specialization} onChange={e => setForm(p => ({ ...p, specialization: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-specialization-input" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Experience (Years)</label>
+              <input type="number" value={form.experience_years} onChange={e => setForm(p => ({ ...p, experience_years: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-experience-input" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Bio</label>
+            <textarea value={form.bio} onChange={e => setForm(p => ({ ...p, bio: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 resize-none" rows={4} placeholder="Write a brief bio..." data-testid="profile-bio-input" />
+          </div>
+          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50 transition-colors" data-testid="save-profile-btn">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Changes
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

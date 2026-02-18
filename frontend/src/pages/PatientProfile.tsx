@@ -1,446 +1,117 @@
-
-import React, { useState, useEffect, useRef } from 'react';
-import { User, Phone, Save, Upload, FileText, ShieldCheck, Activity, Trash2, X } from 'lucide-react';
-import api from '../api';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import api from '../api';
+import { Loader2, Save } from 'lucide-react';
+import { toast } from 'sonner';
 
-interface Document {
-    name: string;
-    url: string;
-    public_id?: string; // Optional for old documents
-    date: string;
+export default function PatientProfile() {
+  const { user, updateUser } = useAuth();
+  const [form, setForm] = useState({ full_name: '', phone: '', age: '', gender: '', height: '', weight: '', medical_condition: '', medical_history: '', allergies: '' });
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    api.get('/auth/me').then(r => {
+      const d = r.data;
+      setForm({
+        full_name: d.full_name || '', phone: d.phone || '',
+        age: d.age?.toString() || '', gender: d.gender || '',
+        height: d.height?.toString() || '', weight: d.weight?.toString() || '',
+        medical_condition: d.medical_condition || '', medical_history: d.medical_history || '',
+        allergies: d.allergies || ''
+      });
+    }).catch(() => {}).finally(() => setLoading(false));
+  }, []);
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = { ...form, age: parseInt(form.age) || 0, height: parseFloat(form.height) || 0, weight: parseFloat(form.weight) || 0 };
+      await api.put('/auth/profile', payload);
+      updateUser({ full_name: form.full_name });
+      toast.success('Profile updated');
+    } catch (err: any) {
+      toast.error(err?.response?.data?.detail || 'Failed to update');
+    }
+    setSaving(false);
+  };
+
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-primary-400" /></div>;
+
+  return (
+    <div className="max-w-2xl animate-fade-in" data-testid="patient-profile-page">
+      <h1 className="font-heading text-2xl font-bold mb-6">My Profile</h1>
+      <div className="rounded-xl border border-surface-border bg-surface p-6">
+        <div className="flex items-center gap-4 mb-6">
+          <div className="w-16 h-16 rounded-xl bg-primary-100 flex items-center justify-center text-primary-700 font-bold text-xl">
+            {user?.full_name?.charAt(0) || 'P'}
+          </div>
+          <div>
+            <p className="font-heading font-semibold text-lg">{user?.full_name}</p>
+            <p className="text-sm text-text-muted">{user?.email}</p>
+          </div>
+        </div>
+        <form onSubmit={save} className="space-y-4">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Full Name</label>
+              <input value={form.full_name} onChange={e => setForm(p => ({ ...p, full_name: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-name-input" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Phone</label>
+              <input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-phone-input" />
+            </div>
+          </div>
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Age</label>
+              <input type="number" value={form.age} onChange={e => setForm(p => ({ ...p, age: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-age-input" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Gender</label>
+              <select value={form.gender} onChange={e => setForm(p => ({ ...p, gender: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-primary-400">
+                <option value="">Select</option>
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Blood Group</label>
+              <select value="" className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-primary-400">
+                <option value="">Select</option>
+                {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map(bg => <option key={bg} value={bg}>{bg}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium mb-1">Height (cm)</label>
+              <input type="number" value={form.height} onChange={e => setForm(p => ({ ...p, height: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-height-input" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium mb-1">Weight (kg)</label>
+              <input type="number" value={form.weight} onChange={e => setForm(p => ({ ...p, weight: e.target.value }))} className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-weight-input" />
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Medical Condition</label>
+            <input value={form.medical_condition} onChange={e => setForm(p => ({ ...p, medical_condition: e.target.value }))} placeholder="e.g., Type 2 Diabetes, Hypertension" className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-condition-input" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Medical History</label>
+            <textarea value={form.medical_history} onChange={e => setForm(p => ({ ...p, medical_history: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400 resize-none" rows={3} placeholder="Past surgeries, conditions, etc." data-testid="profile-history-input" />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">Allergies</label>
+            <input value={form.allergies} onChange={e => setForm(p => ({ ...p, allergies: e.target.value }))} placeholder="e.g., Penicillin, Peanuts" className="w-full h-10 px-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400" data-testid="profile-allergies-input" />
+          </div>
+          <button type="submit" disabled={saving} className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary-600 text-white rounded-lg text-sm font-medium hover:bg-primary-700 disabled:opacity-50 transition-colors" data-testid="save-profile-btn">
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Changes
+          </button>
+        </form>
+      </div>
+    </div>
+  );
 }
-
-const PatientProfile: React.FC = () => {
-    useAuth(); // Keep hook if needed for route protection, or remove if parent handles it. 
-    // Actually parent ProtectedRoute handles it, so we might not even need useAuth here if we don't use user. 
-    // But let's just keep the imports clean.
-    const [profile, setProfile] = useState<any>(null);
-    const [loading, setLoading] = useState(true);
-    const [uploading, setUploading] = useState(false);
-    const [viewerOpen, setViewerOpen] = useState(false);
-    const [currentDoc, setCurrentDoc] = useState<Document | null>(null);
-
-    // Form State
-    const [formData, setFormData] = useState({
-        full_name: '',
-        phone: '',
-        age: '',
-        gender: '',
-        height: '',
-        weight: '',
-        medical_condition: '',
-        medical_history: ''
-    });
-
-    const fileInputRef = useRef<HTMLInputElement>(null);
-
-    useEffect(() => {
-        fetchProfile();
-    }, []);
-
-    const fetchProfile = async () => {
-        try {
-            const res = await api.get('/patient/profile');
-            setProfile(res.data);
-            setFormData({
-                full_name: res.data.full_name || '',
-                phone: res.data.phone || '',
-                age: res.data.age || '',
-                gender: res.data.gender || '',
-                height: res.data.height || '',
-                weight: res.data.weight || '',
-                medical_condition: res.data.medical_condition || '',
-                medical_history: res.data.medical_history || '',
-            });
-        } catch (err) {
-            console.error("Failed to fetch profile");
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleSave = async () => {
-        try {
-            await api.put('/patient/profile', {
-                ...formData,
-                age: formData.age ? parseInt(formData.age.toString()) : null,
-                height: formData.height ? parseFloat(formData.height.toString()) : null,
-                weight: formData.weight ? parseFloat(formData.weight.toString()) : null
-            });
-            alert('Profile updated successfully!');
-            fetchProfile();
-        } catch (err) {
-            alert('Failed to update profile');
-        }
-    };
-
-    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (!e.target.files || e.target.files.length === 0) return;
-
-        const file = e.target.files[0];
-        const formData = new FormData();
-        formData.append('file', file);
-
-        setUploading(true);
-        try {
-            await api.post('/patient/action/upload', formData, {
-                headers: { 'Content-Type': 'multipart/form-data' }
-            });
-            fetchProfile(); // Refresh to see new doc
-        } catch (err: any) {
-            console.error('Upload error:', err);
-            const errorMsg = err.response?.data?.detail || err.message || "Failed to upload document";
-            alert(`Upload failed: ${errorMsg}`);
-        } finally {
-            setUploading(false);
-            if (fileInputRef.current) fileInputRef.current.value = '';
-        }
-    };
-
-    const handleDeleteDocument = async (publicId: string, fileName: string) => {
-        if (!confirm(`Are you sure you want to delete "${fileName}"?`)) return;
-
-        setUploading(true); // Reuse uploading state for loading indicator
-        try {
-            await api.delete(`/patient/action/delete-document?public_id=${encodeURIComponent(publicId)}`);
-            fetchProfile(); // Refresh to update list
-        } catch (err) {
-            console.error(err);
-            alert("Failed to delete document");
-        } finally {
-            setUploading(false);
-        }
-    };
-
-    const viewDocument = (doc: Document) => {
-        setCurrentDoc(doc);
-        setViewerOpen(true);
-    };
-
-    if (loading) return (
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-        </div>
-    );
-
-    return (
-        <div className="max-w-6xl mx-auto px-4 py-8 animate-fade-in font-sans pb-20">
-            {/* Header */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
-                <div>
-                    <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Profile & Health Records</h1>
-                    <p className="text-slate-500 font-medium mt-1">Manage your personal information and medical documents.</p>
-                </div>
-                <button
-                    onClick={handleSave}
-                    className="bg-[#1967D2] hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-blue-200 transition-all flex items-center gap-2 active:scale-95"
-                >
-                    <Save className="w-4 h-4" /> Save Changes
-                </button>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
-                {/* Left Column: Identity & Vitals (4 cols) */}
-                <div className="lg:col-span-4 space-y-6">
-                    {/* Identity Card */}
-                    <div className="bg-white p-6 rounded-3xl shadow-[0_2px_8px_rgb(0,0,0,0.04)] border border-slate-100 text-center relative overflow-hidden">
-                        <div className="absolute top-0 left-0 w-full h-24 bg-[#E8F0FE]"></div>
-                        <div className="relative">
-                            <div className="w-28 h-28 mx-auto rounded-full p-1 bg-white border border-slate-100 shadow-sm mb-3">
-                                <div className="w-full h-full rounded-full bg-slate-50 overflow-hidden flex items-center justify-center">
-                                    <User className="w-12 h-12 text-[#1967D2]" />
-                                </div>
-                            </div>
-                            <h2 className="text-xl font-bold text-slate-900">{profile?.full_name}</h2>
-                            <p className="text-slate-500 text-sm font-medium mb-4">{profile?.email}</p>
-
-                            <div className="flex justify-center gap-2">
-                                <span className="px-3 py-1 bg-green-50 text-green-700 text-xs font-bold rounded-full border border-green-100 flex items-center gap-1">
-                                    <ShieldCheck className="w-3 h-3" /> Patient
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Vitals Input Card */}
-                    <div className="bg-white p-6 rounded-3xl shadow-[0_2px_8px_rgb(0,0,0,0.04)] border border-slate-100">
-                        <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
-                            <Activity className="w-4 h-4 text-slate-400" /> Vitals
-                        </h3>
-                        <div className="grid grid-cols-2 gap-4">
-                            <div>
-                                <label className="text-xs font-bold text-slate-400 mb-1 block">Age</label>
-                                <div className="relative">
-                                    <input
-                                        type="number"
-                                        value={formData.age}
-                                        onChange={e => setFormData({ ...formData, age: e.target.value })}
-                                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:ring-2 focus:ring-[#1967D2] focus:border-transparent outline-none transition-all"
-                                        placeholder="-"
-                                    />
-                                    <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">Yrs</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label className="text-xs font-bold text-slate-400 mb-1 block">Gender</label>
-                                <select
-                                    value={formData.gender}
-                                    onChange={e => setFormData({ ...formData, gender: e.target.value })}
-                                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:ring-2 focus:ring-[#1967D2] focus:border-transparent outline-none transition-all appearance-none"
-                                >
-                                    <option value="">-</option>
-                                    <option value="Male">Male</option>
-                                    <option value="Female">Female</option>
-                                    <option value="Other">Other</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label className="text-xs font-bold text-slate-400 mb-1 block">Height</label>
-                                <div className="relative">
-                                    <input
-                                        type="number"
-                                        value={formData.height}
-                                        onChange={e => setFormData({ ...formData, height: e.target.value })}
-                                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:ring-2 focus:ring-[#1967D2] focus:border-transparent outline-none transition-all"
-                                        placeholder="-"
-                                    />
-                                    <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">cm</span>
-                                </div>
-                            </div>
-                            <div>
-                                <label className="text-xs font-bold text-slate-400 mb-1 block">Weight</label>
-                                <div className="relative">
-                                    <input
-                                        type="number"
-                                        value={formData.weight}
-                                        onChange={e => setFormData({ ...formData, weight: e.target.value })}
-                                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:ring-2 focus:ring-[#1967D2] focus:border-transparent outline-none transition-all"
-                                        placeholder="-"
-                                    />
-                                    <span className="absolute right-3 top-2.5 text-xs font-bold text-slate-400">kg</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                {/* Right Column: Personal & Documents (8 cols) */}
-                <div className="lg:col-span-8 space-y-6">
-
-                    {/* General Info */}
-                    <div className="bg-white p-8 rounded-3xl shadow-[0_2px_8px_rgb(0,0,0,0.04)] border border-slate-100">
-                        <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-                            <span className="p-2 bg-[#E8F0FE] rounded-lg text-[#1967D2]">
-                                <User className="w-5 h-5" />
-                            </span>
-                            Contact Information
-                        </h3>
-                        <div className="grid md:grid-cols-2 gap-6">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Display Name</label>
-                                <div className="relative group">
-                                    <User className="absolute left-3 top-3 w-5 h-5 text-slate-400 group-focus-within:text-[#1967D2] transition-colors" />
-                                    <input
-                                        value={formData.full_name}
-                                        onChange={e => setFormData({ ...formData, full_name: e.target.value })}
-                                        className="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:ring-2 focus:ring-[#1967D2] focus:border-transparent outline-none transition-all"
-                                    />
-                                </div>
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Phone Number</label>
-                                <div className="relative group">
-                                    <Phone className="absolute left-3 top-3 w-5 h-5 text-slate-400 group-focus-within:text-[#1967D2] transition-colors" />
-                                    <input
-                                        value={formData.phone}
-                                        onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                                        placeholder="+91..."
-                                        className="w-full pl-10 p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:ring-2 focus:ring-[#1967D2] focus:border-transparent outline-none transition-all"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Medical History */}
-                    <div className="bg-white p-8 rounded-3xl shadow-[0_2px_8px_rgb(0,0,0,0.04)] border border-slate-100">
-                        <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-                            <span className="p-2 bg-[#FCC934]/20 rounded-lg text-[#B08800]">
-                                <Activity className="w-5 h-5" />
-                            </span>
-                            Medical History
-                        </h3>
-                        <div className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Known Conditions</label>
-                                <input
-                                    value={formData.medical_condition}
-                                    onChange={e => setFormData({ ...formData, medical_condition: e.target.value })}
-                                    placeholder="e.g. Diabetes, Hypertension (Comma separated)"
-                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:ring-2 focus:ring-[#FCC934] focus:border-transparent outline-none transition-all placeholder:text-slate-400"
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Detailed History</label>
-                                <textarea
-                                    value={formData.medical_history}
-                                    onChange={e => setFormData({ ...formData, medical_history: e.target.value })}
-                                    placeholder="Any previous surgeries, allergies, or long-term treatments..."
-                                    rows={4}
-                                    className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-900 focus:ring-2 focus:ring-[#FCC934] focus:border-transparent outline-none transition-all placeholder:text-slate-400 resize-none"
-                                />
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Documents */}
-                    <div className="bg-white p-8 rounded-3xl shadow-[0_2px_8px_rgb(0,0,0,0.04)] border border-slate-100">
-                        <div className="flex justify-between items-center mb-6">
-                            <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                                <span className="p-2 bg-[#5BB974]/15 rounded-lg text-[#5BB974]">
-                                    <FileText className="w-5 h-5" />
-                                </span>
-                                medical Documents
-                            </h3>
-                            <div>
-                                <input
-                                    type="file"
-                                    ref={fileInputRef}
-                                    className="hidden"
-                                    onChange={handleFileUpload}
-                                />
-                                <button
-                                    onClick={() => fileInputRef.current?.click()}
-                                    disabled={uploading}
-                                    className="flex items-center gap-2 px-4 py-2 bg-[#5BB974] hover:bg-green-600 text-white rounded-lg font-bold text-sm transition-colors shadow-sm"
-                                >
-                                    {uploading ? (
-                                        <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent"></span>
-                                    ) : (
-                                        <Upload className="w-4 h-4" />
-                                    )}
-                                    {uploading ? 'Uploading...' : 'Upload New'}
-                                </button>
-                            </div>
-                        </div>
-
-                        {!profile?.documents || profile.documents.length === 0 ? (
-                            <div className="text-center py-10 bg-slate-50 rounded-2xl border border-dashed border-slate-300">
-                                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">
-                                    <FileText className="w-6 h-6 text-slate-300" />
-                                </div>
-                                <p className="text-slate-500 font-medium">No documents uploaded yet.</p>
-                                <p className="text-slate-400 text-xs mt-1">Upload prescriptions or lab reports safely.</p>
-                            </div>
-                        ) : (
-                            <div className="grid gap-3">
-                                {profile.documents.map((doc: Document, idx: number) => (
-                                    <div key={idx} className="flex items-center justify-between p-4 bg-slate-50 border border-slate-100 rounded-xl group hover:border-[#5BB974]/30 hover:bg-[#5BB974]/5 transition-all">
-                                        <div className="flex items-center gap-4">
-                                            <div className="p-3 bg-white rounded-lg shadow-sm text-[#5BB974]">
-                                                <FileText className="w-6 h-6" />
-                                            </div>
-                                            <div>
-                                                <h4 className="font-bold text-slate-900 text-sm">{doc.name}</h4>
-                                                <p className="text-xs text-slate-500 font-bold">{new Date(doc.date).toLocaleDateString()}</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <button
-                                                onClick={() => viewDocument(doc)}
-                                                className="px-3 py-1.5 bg-white border border-slate-200 text-slate-600 font-bold text-xs rounded-lg hover:text-[#5BB974] hover:border-[#5BB974] transition-colors"
-                                            >
-                                                View
-                                            </button>
-                                            {doc.public_id ? (
-                                                <button
-                                                    onClick={() => handleDeleteDocument(doc.public_id!, doc.name)}
-                                                    disabled={uploading}
-                                                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                                                    title="Delete document"
-                                                >
-                                                    <Trash2 className="w-4 h-4" />
-                                                </button>
-                                            ) : (
-                                                <span className="text-xs text-slate-400 italic px-2">
-                                                    (Old upload - delete unavailable)
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-
-                </div>
-            </div>
-
-            {/* Document Viewer Modal */}
-            {viewerOpen && currentDoc && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-                    <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col">
-                        {/* Modal Header */}
-                        <div className="flex items-center justify-between p-6 border-b border-slate-200">
-                            <div className="flex items-center gap-3">
-                                <div className="p-2 bg-[#5BB974]/15 rounded-lg">
-                                    <FileText className="w-5 h-5 text-[#5BB974]" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-slate-900">{currentDoc.name}</h3>
-                                    <p className="text-xs text-slate-500">{new Date(currentDoc.date).toLocaleString()}</p>
-                                </div>
-                            </div>
-                            <button
-                                onClick={() => setViewerOpen(false)}
-                                className="p-2 hover:bg-slate-100 rounded-lg transition-colors"
-                            >
-                                <X className="w-6 h-6 text-slate-600" />
-                            </button>
-                        </div>
-
-                        {/* Document Viewer */}
-                        <div className="flex-1 overflow-hidden bg-slate-50">
-                            {currentDoc.name.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                                // Display images directly
-                                <img
-                                    src={currentDoc.url}
-                                    alt={currentDoc.name}
-                                    className="w-full h-full object-contain"
-                                />
-                            ) : (
-                                // Use Google Docs Viewer for PDFs and other documents
-                                <iframe
-                                    src={`https://docs.google.com/viewer?url=${encodeURIComponent(currentDoc.url)}&embedded=true`}
-                                    className="w-full h-full border-0"
-                                    title={currentDoc.name}
-                                />
-                            )}
-                        </div>
-
-                        {/* Modal Footer */}
-                        <div className="p-4 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
-                            <a
-                                href={currentDoc.url}
-                                download
-                                className="text-sm text-slate-600 hover:text-[#5BB974] font-medium transition-colors"
-                            >
-                                Download Original
-                            </a>
-                            <button
-                                onClick={() => setViewerOpen(false)}
-                                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 rounded-lg text-slate-700 font-medium transition-colors"
-                            >
-                                Close
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-};
-
-export default PatientProfile;
