@@ -1,95 +1,96 @@
-
-import React from 'react';
-import { Outlet, Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, Users, MessageSquare, LogOut, User, Stethoscope, Bell } from 'lucide-react';
+import React, { useState } from 'react';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import {
+  LayoutDashboard, Users, CalendarCheck, MessageSquare,
+  UserCircle, LogOut, Menu, X, Stethoscope, ClipboardList, Bot
+} from 'lucide-react';
 
-const DoctorLayout: React.FC = () => {
-    const location = useLocation();
-    const { logout, user } = useAuth();
+const navItems = [
+  { to: '/doctor', icon: LayoutDashboard, label: 'Dashboard', end: true },
+  { to: '/doctor/patients', icon: Users, label: 'Patients' },
+  { to: '/doctor/requests', icon: ClipboardList, label: 'Requests' },
+  { to: '/doctor/appointments', icon: CalendarCheck, label: 'Appointments' },
+  { to: '/doctor/chat', icon: MessageSquare, label: 'Messages' },
+  { to: '/doctor/profile', icon: UserCircle, label: 'Profile' },
+];
 
-    const isActive = (path: string) => location.pathname === path;
+export default function DoctorLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-    const navItems = [
-        { path: '/doctor/dashboard', icon: LayoutDashboard, label: 'Overview' },
-        { path: '/doctor/patients', icon: Users, label: 'My Patients' },
-        { path: '/doctor/requests', icon: Bell, label: 'Requests' },
-        { path: '/doctor/chat', icon: MessageSquare, label: 'Consultation' },
-        { path: '/doctor/profile', icon: User, label: 'Profile' },
-    ];
+  const handleLogout = () => { logout(); navigate('/'); };
 
-    return (
-        <div className="min-h-screen bg-slate-50 flex">
-            {/* Desktop Sidebar */}
-            <aside className="hidden md:flex flex-col w-64 bg-[#F0F4F9] border-r border-slate-200 h-screen sticky top-0 p-6 z-20 shadow-sm">
-                <div className="flex items-center gap-2 mb-10 px-2">
-                    <div className="bg-primary/10 p-2.5 rounded-xl">
-                        <Stethoscope className="h-6 w-6 text-primary" />
-                    </div>
-                    <div>
-                        <span className="text-xl font-bold text-slate-800 tracking-tight">Swastha<span className="text-primary">Setu</span></span>
-                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Doctor Portal</p>
-                    </div>
-                </div>
-
-                <div className="mb-6 px-4 py-3 bg-slate-50 rounded-xl border border-slate-100 flex items-center gap-3">
-                    <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center text-primary font-bold text-xs border border-white shadow-sm">
-                        Dr
-                    </div>
-                    <div className="overflow-hidden">
-                        <p className="text-sm font-bold text-slate-900 truncate">Dr. {user?.full_name?.split(' ')[0]}</p>
-                        <p className="text-xs text-green-500 font-medium flex items-center gap-1">● Online</p>
-                    </div>
-                </div>
-
-                <nav className="flex-1 space-y-2">
-                    {navItems.map((item) => (
-                        <Link
-                            key={item.path}
-                            to={item.path}
-                            className={`flex items-center gap-3 px-4 py-3.5 rounded-full transition-all duration-200 group w-full outline-none focus:outline-none ${isActive(item.path)
-                                ? 'bg-blue-50 text-user font-bold'
-                                : 'text-slate-500 hover:bg-slate-50 hover:text-slate-900 font-medium'
-                                }`}
-                        >
-                            <item.icon className={`w-5 h-5 ${isActive(item.path) ? 'text-primary' : 'text-slate-400 group-hover:text-slate-600 transition-colors'}`} />
-                            <span className="text-sm tracking-tight">{item.label}</span>
-                        </Link>
-                    ))}
-                </nav>
-
-                {/* Sidebar Footer */}
-                <div className="mt-auto pt-6 border-t border-slate-100">
-                    <button onClick={logout} className="flex items-center gap-3 px-4 py-2 text-slate-500 hover:text-red-500 transition-colors w-full text-left">
-                        <LogOut className="w-5 h-5" />
-                        <span className="font-medium text-sm">Sign Out</span>
-                    </button>
-                </div>
-            </aside>
-
-            {/* Main Content Area */}
-            <div className="flex-1 flex flex-col min-w-0 h-screen overflow-hidden">
-                <div className="flex-1 overflow-y-auto pb-24 md:pb-0 relative">
-                    <Outlet />
-                </div>
+  return (
+    <div className="flex h-screen bg-surface-dim" data-testid="doctor-layout">
+      {/* Sidebar */}
+      <aside className={`fixed inset-y-0 left-0 z-40 w-64 bg-surface border-r border-surface-border transform transition-transform duration-200 lg:translate-x-0 lg:static ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}>
+        <div className="flex flex-col h-full">
+          <div className="flex items-center gap-3 px-6 py-5 border-b border-surface-border">
+            <div className="w-9 h-9 rounded-lg bg-primary-600 flex items-center justify-center">
+              <Stethoscope className="w-5 h-5 text-white" />
             </div>
+            <div>
+              <h1 className="font-heading text-lg font-bold text-text">SwasthaSetu</h1>
+              <p className="text-xs text-text-muted">Doctor Portal</p>
+            </div>
+          </div>
 
-            {/* Mobile Bottom Navigation */}
-            <nav className="md:hidden fixed bottom-0 w-full bg-white/90 backdrop-blur-lg border-t border-slate-200 px-6 py-3 flex justify-between items-center z-50 rounded-t-3xl shadow-[0_-5px_20px_-5px_rgba(0,0,0,0.1)]">
-                {navItems.map((item) => (
-                    <Link
-                        key={item.path}
-                        to={item.path}
-                        className={`flex flex-col items-center gap-1 transition-all ${isActive(item.path) ? 'text-primary' : 'text-slate-400'}`}
-                    >
-                        <div className={`p-2 rounded-xl transition-all ${isActive(item.path) ? 'bg-primary/10 translate-y-[-5px]' : ''}`}>
-                            <item.icon className={`w-6 h-6 ${isActive(item.path) ? 'fill-primary/20' : ''}`} />
-                        </div>
-                    </Link>
-                ))}
-            </nav>
+          <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            {navItems.map(item => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-primary-50 text-primary-700'
+                      : 'text-text-secondary hover:bg-surface-container hover:text-text'
+                  }`
+                }
+                data-testid={`nav-${item.label.toLowerCase()}`}
+              >
+                <item.icon className="w-5 h-5 shrink-0" />
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="px-3 pb-4">
+            <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-surface-container">
+              <div className="w-9 h-9 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-semibold text-sm">
+                {user?.full_name?.charAt(0) || 'D'}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">{user?.full_name}</p>
+                <p className="text-xs text-text-muted truncate">{user?.specialization || 'Doctor'}</p>
+              </div>
+              <button onClick={handleLogout} className="p-1.5 rounded-md hover:bg-danger/10 text-text-muted hover:text-danger transition-colors" data-testid="logout-btn">
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
-    );
-};
+      </aside>
 
-export default DoctorLayout;
+      {/* Overlay */}
+      {sidebarOpen && <div className="fixed inset-0 z-30 bg-black/20 lg:hidden" onClick={() => setSidebarOpen(false)} />}
+
+      {/* Main */}
+      <main className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <header className="h-14 border-b border-surface-border bg-surface flex items-center px-4 lg:px-6 shrink-0">
+          <button className="lg:hidden p-2 -ml-2 rounded-md hover:bg-surface-container" onClick={() => setSidebarOpen(!sidebarOpen)}>
+            {sidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+          <div className="flex-1" />
+        </header>
+        <div className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <Outlet />
+        </div>
+      </main>
+    </div>
+  );
+}
