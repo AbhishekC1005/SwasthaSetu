@@ -17,7 +17,7 @@ from app.core.config import settings
 from app.core.database import db
 from app.core.logger import logger
 from app.core import cloudinary_config  # Initialize Cloudinary
-from app.routers import auth, plans, doctor, tracking, extras, patient, consultation, password_check, appointments, upload
+from app.routers import auth, plans, doctor, tracking, extras, patient, consultation, password_check, appointments, upload, ai_agent, chat
 from app.websocket import sio
 from app.websocket import events  # Import to register event handlers
 
@@ -138,6 +138,8 @@ app.include_router(extras.router, tags=["extras"])
 app.include_router(consultation.router, tags=["consultation"])
 app.include_router(appointments.router, tags=["appointments"])
 app.include_router(upload.router, tags=["upload"])
+app.include_router(ai_agent.router, tags=["ai"])
+app.include_router(chat.router, tags=["chat"])
 
 
 @app.get("/", tags=["health"])
