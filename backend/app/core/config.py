@@ -26,8 +26,8 @@ class Settings(BaseSettings):
     NODE_ENV: str = "development"
 
     # Web
-    DEV_ORIGIN: str = "http://localhost:3000,http://localhost:5173,http://localhost:8000"
-    PROD_ORIGIN: str = "https://your-production-domain.com"
+    DEV_ORIGIN: str = "http://localhost:3000,http://localhost:5173,http://localhost:8000,http://localhost:8001,https://8ee98f82-707a-4ab5-a69c-0ca81157fad7.preview.emergentagent.com"
+    PROD_ORIGIN: str = "https://8ee98f82-707a-4ab5-a69c-0ca81157fad7.preview.emergentagent.com"
     
     @property
     def CORS_ORIGINS(self) -> List[str]:
