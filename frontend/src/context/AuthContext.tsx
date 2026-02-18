@@ -1,64 +1,124 @@
-import React, { createContext, useState, useContext, useEffect } from 'react';
-import type { ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import api from '../api';
 import { jwtDecode } from 'jwt-decode';
 
 interface User {
-    sub: string;
-    role: 'doctor' | 'patient';
-    full_name?: string;
-    id?: string;
-    email?: string;
-    doctor_id?: string;  // For patients - their assigned doctor ID
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  profile_picture?: string;
+  specialization?: string;
+  doctor_id?: string;
 }
 
 interface AuthContextType {
-    token: string | null;
-    user: User | null;
-    login: (token: string) => void;
-    logout: () => void;
-    isAuthenticated: boolean;
+  user: User | null;
+  token: string | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: any) => Promise<void>;
+  logout: () => void;
+  updateUser: (data: Partial<User>) => void;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+const AuthContext = createContext<AuthContextType>({} as AuthContextType);
 
-export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
-    const [user, setUser] = useState<User | null>(null);
+export const useAuth = () => useContext(AuthContext);
 
-    const login = (newToken: string) => {
-        setToken(newToken);
-    };
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(localStorage.getItem('token'));
+  const [loading, setLoading] = useState(true);
 
-    const logout = () => {
-        setToken(null);
-    };
-
-    useEffect(() => {
-        if (token) {
-            try {
-                const decoded = jwtDecode<User>(token);
-                setUser(decoded);
-                localStorage.setItem('token', token);
-            } catch {
-                logout();
-            }
-        } else {
-            localStorage.removeItem('token');
-            setUser(null);
-        }
-    }, [token]);
-
-    return (
-        <AuthContext.Provider value={{ token, user, login, logout, isAuthenticated: !!token }}>
-            {children}
-        </AuthContext.Provider>
-    );
-};
-
-export const useAuth = () => {
-    const context = useContext(AuthContext);
-    if (context === undefined) {
-        throw new Error('useAuth must be used within an AuthProvider');
+  const loadUser = useCallback(async () => {
+    const storedToken = localStorage.getItem('token');
+    if (!storedToken) {
+      setLoading(false);
+      return;
     }
-    return context;
+    try {
+      const decoded: any = jwtDecode(storedToken);
+      if (decoded.exp * 1000 < Date.now()) {
+        localStorage.removeItem('token');
+        setToken(null);
+        setUser(null);
+        setLoading(false);
+        return;
+      }
+      api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
+      const res = await api.get('/auth/me');
+      const userData = res.data;
+      setUser({
+        id: userData.id || userData._id,
+        email: userData.email,
+        full_name: userData.full_name,
+        role: userData.role,
+        profile_picture: userData.profile_picture,
+        specialization: userData.specialization,
+        doctor_id: userData.doctor_id,
+      });
+      setToken(storedToken);
+    } catch {
+      localStorage.removeItem('token');
+      setToken(null);
+      setUser(null);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    loadUser();
+  }, [loadUser]);
+
+  const login = async (email: string, password: string) => {
+    const res = await api.post('/auth/login', { email, password });
+    const { access_token, user: userData } = res.data;
+    localStorage.setItem('token', access_token);
+    api.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+    setToken(access_token);
+    setUser({
+      id: userData.id || userData._id,
+      email: userData.email,
+      full_name: userData.full_name,
+      role: userData.role,
+      profile_picture: userData.profile_picture,
+      specialization: userData.specialization,
+      doctor_id: userData.doctor_id,
+    });
+  };
+
+  const register = async (data: any) => {
+    const res = await api.post('/auth/register', data);
+    const { access_token, user: userData } = res.data;
+    localStorage.setItem('token', access_token);
+    api.defaults.headers.common['Authorization'] = `Bearer ${access_token}`;
+    setToken(access_token);
+    setUser({
+      id: userData.id || userData._id,
+      email: userData.email,
+      full_name: userData.full_name,
+      role: userData.role,
+      profile_picture: userData.profile_picture,
+      specialization: userData.specialization,
+      doctor_id: userData.doctor_id,
+    });
+  };
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    delete api.defaults.headers.common['Authorization'];
+    setToken(null);
+    setUser(null);
+  };
+
+  const updateUser = (data: Partial<User>) => {
+    setUser(prev => prev ? { ...prev, ...data } : null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, token, loading, login, register, logout, updateUser }}>
+      {children}
+    </AuthContext.Provider>
+  );
 };
