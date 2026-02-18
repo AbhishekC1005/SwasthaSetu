@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     MAX_FILE_SIZE_MB: int = Field(10, env="MAX_FILE_SIZE_MB")
     ALLOWED_IMAGE_TYPES: str = Field("jpg,jpeg,png,webp", env="ALLOWED_IMAGE_TYPES")
     ALLOWED_DOCUMENT_TYPES: str = Field("pdf,jpg,jpeg,png", env="ALLOWED_DOCUMENT_TYPES")
+    
+    # OpenAI
+    OPENAI_API_KEY: Optional[str] = Field(None, env="OPENAI_API_KEY")
 
     class Config:
         env_file = ".env"
