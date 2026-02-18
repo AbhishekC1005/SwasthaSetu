@@ -79,10 +79,14 @@ async def get_consultation_requests(
         patient = await db.users.find_one({"_id": ObjectId(req["patient_id"])})
         if patient:
             enriched_requests.append({
+                "id": str(req["_id"]),
                 "_id": str(req["_id"]),
                 "patient_id": req["patient_id"],
                 "doctor_id": req["doctor_id"],
                 "status": req["status"],
+                "patient_name": patient.get("full_name", "Unknown"),
+                "reason": req.get("patient_message", ""),
+                "message": req.get("patient_message", ""),
                 "patient_message": req.get("patient_message"),
                 "requested_at": req["requested_at"],
                 "responded_at": req.get("responded_at"),
