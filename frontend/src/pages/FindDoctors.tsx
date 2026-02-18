@@ -1,185 +1,144 @@
 import React, { useState, useEffect } from 'react';
-import { Search, MapPin, Star, Clock, Phone, Award, ChevronRight, User } from 'lucide-react';
 import api from '../api';
+import { Search, MapPin, Phone, Star, Loader2, Filter } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
 
-interface Doctor {
-    id?: string;
-    _id?: string;
-    full_name: string;
-    specialization: string;
-    hospital_name?: string;
-    experience_years?: number;
-    rating?: number;
-    image_url?: string;
-    availability?: string;
-}
+// Fix leaflet marker icon
+const markerIcon = new L.Icon({
+  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
+  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
+  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+  shadowSize: [41, 41],
+});
 
-const FindDoctors: React.FC = () => {
-    const navigate = useNavigate();
-    const [doctors, setDoctors] = useState<Doctor[]>([]);
-    const [search, setSearch] = useState('');
-    const [selectedSpecialty, setSelectedSpecialty] = useState('');
-    const [loading, setLoading] = useState(false);
+const specializations = ['All', 'General Medicine', 'Cardiology', 'Dermatology', 'Orthopedics', 'Pediatrics', 'Neurology', 'Psychiatry', 'Gynecology', 'ENT', 'Ophthalmology', 'Endocrinology'];
 
-    const specialties = ['All', 'Cardiologist', 'Dermatologist', 'Neurologist', 'Pediatrician', 'Psychiatrist', 'Dentist', 'Orthopedic'];
+export default function FindDoctors() {
+  const navigate = useNavigate();
+  const [doctors, setDoctors] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('All');
+  const [showMap, setShowMap] = useState(false);
 
-    useEffect(() => {
-        fetchDoctors();
-    }, [search, selectedSpecialty]);
-
-    const fetchDoctors = async () => {
-        setLoading(true);
-        try {
-            const params: any = {};
-            if (search) params.search = search;
-            if (selectedSpecialty && selectedSpecialty !== 'All') params.specialization = selectedSpecialty;
-
-            const res = await api.get('/doctor/', { params });
-            console.log("Doctors Fetched:", res.data);
-            setDoctors(res.data);
-        } catch (error) {
-            console.error("Failed to fetch doctors", error);
-        } finally {
-            setLoading(false);
-        }
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const res = await api.get('/doctor/');
+        setDoctors(Array.isArray(res.data) ? res.data : []);
+      } catch { }
+      setLoading(false);
     };
+    load();
+  }, []);
 
-    return (
-        <div className="max-w-5xl mx-auto px-4 py-8 space-y-8 animate-fade-in">
-            {/* Header Section */}
-            <div className="text-center space-y-4 py-8">
-                <div className="inline-flex items-center justify-center p-3 bg-blue-50 rounded-full mb-2">
-                    <User className="w-8 h-8 text-blue-600" />
-                </div>
-                <h1 className="text-4xl font-bold text-slate-900 tracking-tight">Find a Specialist</h1>
-                <p className="text-slate-500 font-medium text-lg max-w-2xl mx-auto">
-                    Connect with top-rated doctors for digital consultations or in-person visits.
-                </p>
-            </div>
+  const filtered = doctors.filter(d => {
+    const matchSearch = d.full_name?.toLowerCase().includes(search.toLowerCase()) || d.specialization?.toLowerCase().includes(search.toLowerCase());
+    const matchFilter = filter === 'All' || d.specialization === filter;
+    return matchSearch && matchFilter;
+  });
 
-            {/* Search & Filter Section */}
-            <div className="sticky top-0 z-30 bg-slate-50/80 backdrop-blur-md py-4 space-y-4">
-                {/* Search Bar */}
-                <div className="max-w-2xl mx-auto relative group">
-                    <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none">
-                        <Search className="h-6 w-6 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
-                    </div>
-                    <input
-                        type="text"
-                        placeholder="Search doctors, symptoms, or hospitals..."
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        className="block w-full pl-14 pr-4 py-4 bg-white border border-slate-200 rounded-full text-lg shadow-sm placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-500 transition-all hover:shadow-md"
-                    />
-                </div>
+  // Generate pseudo-locations for map (centered around Delhi, India)
+  const doctorsWithLocations = filtered.map((d, i) => ({
+    ...d,
+    lat: 28.6139 + (Math.sin(i * 2.4) * 0.08),
+    lng: 77.2090 + (Math.cos(i * 1.7) * 0.08),
+  }));
 
-                {/* Categories - Infinite Carousel */}
-                <div className="overflow-hidden mask-linear-fade">
-                    <div className="flex w-max gap-4 animate-marquee pause-on-hover">
-                        {/* Duplicate list for seamless loop */}
-                        {[...specialties, ...specialties].map((spec, index) => (
-                            <button
-                                key={`${spec}-${index}`}
-                                onClick={() => setSelectedSpecialty(spec)}
-                                className={`whitespace-nowrap px-6 py-2 rounded-full text-sm font-bold transition-all duration-200 border transform hover:scale-105
-                                ${selectedSpecialty === spec || (spec === 'All' && selectedSpecialty === '')
-                                        ? 'bg-[#E8F0FE] text-[#1967D2] border-[#E8F0FE]'
-                                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                                    }
-                            `}
-                            >
-                                {spec}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
+  if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="w-6 h-6 animate-spin text-primary-400" /></div>;
 
-            {/* Results Grid */}
-            {loading ? (
-                <div className="grid md:grid-cols-2 gap-6">
-                    {[1, 2, 3, 4].map(i => (
-                        <div key={i} className="h-48 bg-white rounded-2xl animate-pulse"></div>
-                    ))}
-                </div>
-            ) : (
-                <div className="grid md:grid-cols-2 gap-6">
-                    {doctors.map(doctor => (
-                        <div
-                            key={doctor.id || doctor._id}
-                            onClick={() => {
-                                const docId = doctor.id || doctor._id;
-                                if (docId) navigate(`/patient/doctor/${docId}`);
-                                else console.error("Doctor has no ID:", doctor);
-                            }}
-                            className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 group flex gap-6 cursor-pointer relative"
-                        >
-                            {/* Avatar */}
-                            <div className="flex-shrink-0">
-                                <div className="w-20 h-20 rounded-2xl bg-blue-50 flex items-center justify-center overflow-hidden">
-                                    {doctor.image_url ? (
-                                        <img src={doctor.image_url} alt={doctor.full_name} className="w-full h-full object-cover" />
-                                    ) : (
-                                        <User className="w-8 h-8 text-blue-300" />
-                                    )}
-                                </div>
-                                <div className="mt-2 flex items-center justify-center gap-1 text-xs font-bold text-slate-500">
-                                    <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                                    {doctor.rating || '4.8'}
-                                </div>
-                            </div>
-
-                            {/* Info */}
-                            <div className="flex-1 min-w-0">
-                                <div className="flex justify-between items-start">
-                                    <div>
-                                        <h3 className="text-xl font-bold text-slate-900 group-hover:text-blue-600 transition-colors truncate">
-                                            Dr. {doctor.full_name}
-                                        </h3>
-                                        <p className="text-blue-600 font-medium text-sm flex items-center gap-1">
-                                            <Award className="w-3 h-3" />
-                                            {doctor.specialization}
-                                        </p>
-                                    </div>
-                                    <span className="inline-flex items-center px-2 py-1 rounded bg-green-50 text-green-700 text-xs font-bold">
-                                        Available
-                                    </span>
-                                </div>
-
-                                <div className="mt-4 space-y-2">
-                                    <div className="flex items-center text-sm text-slate-500 gap-2">
-                                        <MapPin className="w-4 h-4 text-slate-400" />
-                                        <span className="truncate">{doctor.hospital_name || 'Swastha General Hospital'}</span>
-                                    </div>
-                                    <div className="flex items-center text-sm text-slate-500 gap-2">
-                                        <Clock className="w-4 h-4 text-slate-400" />
-                                        <span>{doctor.experience_years || 5}+ Years Exp.</span>
-                                    </div>
-                                </div>
-
-                                <div className="mt-6 flex gap-3">
-                                    <button
-                                        onClick={() => navigate(`/patient/doctor/${doctor.id}`)}
-                                        className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl font-bold text-sm transition-colors flex items-center justify-center gap-2"
-                                    >
-                                        Book Visit
-                                        <ChevronRight className="w-4 h-4" />
-                                    </button>
-                                    <button
-                                        onClick={() => navigate(`/patient/chat/${doctor.id}`)}
-                                        className="px-4 py-2.5 rounded-xl border border-slate-200 hover:border-blue-200 hover:bg-blue-50 text-slate-600 hover:text-blue-600 transition-all"
-                                    >
-                                        <Phone className="w-4 h-4" />
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            )}
+  return (
+    <div className="space-y-6 animate-fade-in" data-testid="find-doctors-page">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="font-heading text-2xl font-bold">Find Doctors</h1>
+          <p className="text-text-secondary text-sm mt-1">Search for verified healthcare professionals near you</p>
         </div>
-    );
-};
+        <button onClick={() => setShowMap(!showMap)} className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium border transition-colors ${showMap ? 'bg-primary-600 text-white border-primary-600' : 'border-surface-border text-text-secondary hover:bg-surface-container'}`} data-testid="toggle-map-btn">
+          <MapPin className="w-4 h-4" /> {showMap ? 'Hide Map' : 'Show Map'}
+        </button>
+      </div>
 
-export default FindDoctors;
+      {/* Search & Filter */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search by name or specialization..."
+            className="w-full h-10 pl-10 pr-4 rounded-lg border border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-primary-400"
+            data-testid="doctor-search-input"
+          />
+        </div>
+        <div className="relative">
+          <Filter className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+          <select value={filter} onChange={e => setFilter(e.target.value)} className="h-10 pl-10 pr-8 rounded-lg border border-surface-border text-sm bg-surface focus:outline-none focus:ring-2 focus:ring-primary-400 appearance-none" data-testid="specialization-filter">
+            {specializations.map(s => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {/* Map */}
+      {showMap && doctorsWithLocations.length > 0 && (
+        <div className="h-80 rounded-xl overflow-hidden border border-surface-border" data-testid="doctors-map">
+          <MapContainer center={[28.6139, 77.2090]} zoom={12} style={{ height: '100%', width: '100%' }}>
+            <TileLayer
+              attribution='&copy; <a href="https://carto.com/">CARTO</a>'
+              url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
+            />
+            {doctorsWithLocations.map((d, i) => (
+              <Marker key={i} position={[d.lat, d.lng]} icon={markerIcon}>
+                <Popup>
+                  <div className="text-sm">
+                    <p className="font-semibold">{d.full_name}</p>
+                    <p className="text-gray-500">{d.specialization}</p>
+                  </div>
+                </Popup>
+              </Marker>
+            ))}
+          </MapContainer>
+        </div>
+      )}
+
+      {/* Doctors List */}
+      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {filtered.map((d: any) => (
+          <div key={d.id || d._id} className="group rounded-xl border border-surface-border bg-surface p-5 hover:shadow-md hover:border-primary-200 transition-all" data-testid={`doctor-card-${d.id || d._id}`}>
+            <div className="flex items-start gap-4">
+              <div className="w-14 h-14 rounded-xl bg-primary-100 flex items-center justify-center text-primary-700 font-bold text-lg shrink-0">
+                {d.full_name?.charAt(0) || 'D'}
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="font-heading text-base font-semibold truncate">{d.full_name}</h3>
+                <p className="text-xs text-primary-600 font-medium">{d.specialization || 'General'}</p>
+                {d.experience_years && <p className="text-xs text-text-muted mt-1">{d.experience_years} years experience</p>}
+              </div>
+            </div>
+            <div className="flex items-center justify-between mt-4 pt-4 border-t border-surface-border">
+              <div className="flex items-center gap-1 text-xs text-text-muted">
+                <Star className="w-3 h-3 text-warning fill-warning" />
+                <span>{d.rating || '4.5'} rating</span>
+              </div>
+              <button onClick={() => navigate(`/doctor-profile/${d.id || d._id}`)} className="text-xs font-medium text-primary-600 hover:underline" data-testid={`view-doctor-${d.id || d._id}`}>
+                View Profile
+              </button>
+            </div>
+          </div>
+        ))}
+        {filtered.length === 0 && (
+          <div className="col-span-full text-center py-12">
+            <Search className="w-10 h-10 mx-auto text-text-muted mb-3" />
+            <p className="text-text-secondary">No doctors found matching your search</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
