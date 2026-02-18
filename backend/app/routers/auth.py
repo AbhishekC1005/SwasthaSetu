@@ -20,7 +20,7 @@ from pydantic import BaseModel
 router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
 
-@router.post("/register", response_model=UserResponse)
+@router.post("/register")
 async def register(user: UserCreate, db: AsyncIOMotorDatabase = Depends(get_database)):
     """
     Register a new user (doctor or patient).
