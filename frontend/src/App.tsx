@@ -1,81 +1,70 @@
-
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { Toaster } from 'sonner';
+
+import Landing from './pages/Landing';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Landing from './pages/Landing';
-
-import PatientLayout from './components/layouts/PatientLayout';
-import PatientTracking from './pages/PatientTracking';
-
-import DoctorLayout from './components/layouts/DoctorLayout';
 import DoctorDashboard from './pages/DoctorDashboard';
-import DoctorPatients from './pages/DoctorPatients';
-import DoctorProfile from './pages/DoctorProfile';
-import DoctorRequests from './pages/DoctorRequests';
 import PatientDashboard from './pages/PatientDashboard';
+import DoctorPatients from './pages/DoctorPatients';
+import DoctorRequests from './pages/DoctorRequests';
+import DoctorAppointments from './pages/DoctorAppointments';
+import PatientAppointments from './pages/PatientAppointments';
+import PatientDetail from './pages/PatientDetail';
+import DoctorProfile from './pages/DoctorProfile';
+import PatientProfile from './pages/PatientProfile';
+import DoctorPublicProfile from './pages/DoctorPublicProfile';
+import PatientTracking from './pages/PatientTracking';
+import FindDoctors from './pages/FindDoctors';
 import FoodSearch from './pages/FoodSearch';
 import Chat from './pages/Chat';
-import PatientDetail from './pages/PatientDetail';
-import PatientProfile from './pages/PatientProfile';
-import FindDoctors from './pages/FindDoctors';
-import DoctorPublicProfile from './pages/DoctorPublicProfile';
+import DoctorLayout from './components/layouts/DoctorLayout';
+import PatientLayout from './components/layouts/PatientLayout';
+import './App.css';
 
-const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAuthenticated } = useAuth();
-  if (!isAuthenticated) return <Navigate to="/login" />;
-  return <>{children}</>;
-};
-
-const DashboardRedirect = () => {
-  const { user } = useAuth();
+function ProtectedRoute({ children, role }: { children: React.ReactNode; role?: string }) {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="flex items-center justify-center min-h-screen"><div className="w-8 h-8 border-3 border-primary-300 border-t-primary-600 rounded-full animate-spin" /></div>;
   if (!user) return <Navigate to="/login" />;
-  return user.role === 'doctor' ? <Navigate to="/doctor/dashboard" /> : <Navigate to="/patient/dashboard" />;
-};
+  if (role && user.role !== role) return <Navigate to="/" />;
+  return <>{children}</>;
+}
 
 function App() {
   return (
     <Router>
       <AuthProvider>
+        <Toaster position="top-right" richColors closeButton />
         <Routes>
+          <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
-          <Route path="/" element={<Landing />} />
+
+          {/* Doctor Routes */}
+          <Route path="/doctor" element={<ProtectedRoute role="doctor"><DoctorLayout /></ProtectedRoute>}>
+            <Route index element={<DoctorDashboard />} />
+            <Route path="patients" element={<DoctorPatients />} />
+            <Route path="patients/:id" element={<PatientDetail />} />
+            <Route path="requests" element={<DoctorRequests />} />
+            <Route path="appointments" element={<DoctorAppointments />} />
+            <Route path="profile" element={<DoctorProfile />} />
+            <Route path="chat" element={<Chat />} />
+          </Route>
 
           {/* Patient Routes */}
-          <Route path="/patient" element={<ProtectedRoute><PatientLayout /></ProtectedRoute>}>
-            <Route path="dashboard" element={<PatientDashboard />} />
+          <Route path="/patient" element={<ProtectedRoute role="patient"><PatientLayout /></ProtectedRoute>}>
+            <Route index element={<PatientDashboard />} />
             <Route path="tracking" element={<PatientTracking />} />
-            <Route path="food-search" element={<FoodSearch />} />
-            <Route path="chat" element={<Chat />} />
-            <Route path="chat/:otherUserId" element={<Chat />} />
-            <Route path="profile" element={<PatientProfile />} />
+            <Route path="appointments" element={<PatientAppointments />} />
             <Route path="find-doctors" element={<FindDoctors />} />
-            <Route path="doctor/:id" element={<DoctorPublicProfile />} />
-          </Route>
-
-          {/* Doctor Routes - Layout Wrapped */}
-          <Route path="/doctor" element={<ProtectedRoute><DoctorLayout /></ProtectedRoute>}>
-            <Route path="dashboard" element={<DoctorDashboard />} />
-            <Route path="patients" element={<DoctorPatients />} />
-            <Route path="requests" element={<DoctorRequests />} />
+            <Route path="food-search" element={<FoodSearch />} />
+            <Route path="profile" element={<PatientProfile />} />
             <Route path="chat" element={<Chat />} />
-            <Route path="chat/:otherUserId" element={<Chat />} />
-            <Route path="profile" element={<DoctorProfile />} />
           </Route>
 
-          {/* Standalone Views (if detail differs from layout, but usually Detail is fine inside layout too) */}
-          {/* We'll move PatientDetail inside Doctor Layout for better UX (keeping sidebar) */}
-          <Route path="/patient/:id" element={<ProtectedRoute><DoctorLayout /></ProtectedRoute>}>
-            <Route index element={<PatientDetail />} />
-          </Route>
-
-          {/* Fallback Legacy Routes (Redirect or map to new layout) */}
-          <Route path="/doctor-dashboard" element={<Navigate to="/doctor/dashboard" />} />
-
-          {/* Utilities */}
-          <Route path="/dashboard" element={<DashboardRedirect />} />
+          <Route path="/doctor-profile/:id" element={<DoctorPublicProfile />} />
         </Routes>
       </AuthProvider>
     </Router>
