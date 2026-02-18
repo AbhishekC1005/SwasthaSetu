@@ -1,0 +1,214 @@
+{
+  "identity": {
+    "name": "SwasthaSetu",
+    "archetype": "The Clinical Naturalist",
+    "core_values": [
+      "Trust",
+      "Clarity",
+      "Empathy",
+      "Precision"
+    ],
+    "description": "A healthcare platform that bridges the gap between clinical precision and human warmth. The design should feel sterile enough to be safe, but warm enough to be caring."
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Outfit, sans-serif",
+      "body": "Plus Jakarta Sans, sans-serif",
+      "mono": "JetBrains Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight",
+      "h2": "text-3xl md:text-4xl font-semibold tracking-tight",
+      "h3": "text-2xl font-semibold tracking-tight",
+      "h4": "text-xl font-semibold",
+      "p": "text-base leading-relaxed text-muted-foreground",
+      "small": "text-sm font-medium leading-none",
+      "tiny": "text-xs font-medium text-muted-foreground uppercase tracking-widest"
+    }
+  },
+  "colors": {
+    "theme": "light",
+    "palette": {
+      "primary": {
+        "DEFAULT": "#0D9488",
+        "foreground": "#FFFFFF",
+        "50": "#F0FDFA",
+        "100": "#CCFBF1",
+        "200": "#99F6E4",
+        "300": "#5EEAD4",
+        "400": "#2DD4BF",
+        "500": "#14B8A6",
+        "600": "#0D9488",
+        "700": "#0F766E",
+        "800": "#115E59",
+        "900": "#134E4A"
+      },
+      "secondary": {
+        "DEFAULT": "#F1F5F9",
+        "foreground": "#0F172A",
+        "50": "#F8FAFC",
+        "100": "#F1F5F9",
+        "200": "#E2E8F0",
+        "300": "#CBD5E1",
+        "400": "#94A3B8",
+        "500": "#64748B",
+        "600": "#475569",
+        "700": "#334155",
+        "800": "#1E293B",
+        "900": "#0F172A"
+      },
+      "accent": {
+        "DEFAULT": "#F97316",
+        "foreground": "#FFFFFF",
+        "50": "#FFF7ED",
+        "100": "#FFEDD5",
+        "500": "#F97316",
+        "600": "#EA580C"
+      },
+      "background": "#FFFFFF",
+      "foreground": "#0F172A",
+      "card": "#FFFFFF",
+      "card_foreground": "#0F172A",
+      "popover": "#FFFFFF",
+      "popover_foreground": "#0F172A",
+      "muted": "#F1F5F9",
+      "muted_foreground": "#64748B",
+      "border": "#E2E8F0",
+      "input": "#E2E8F0",
+      "ring": "#0D9488"
+    },
+    "gradients": {
+      "primary_subtle": "bg-gradient-to-br from-teal-50 to-white",
+      "accent_glow": "bg-gradient-to-r from-orange-400 to-pink-500"
+    }
+  },
+  "layout": {
+    "spacing": {
+      "container_padding": "px-4 md:px-8 lg:px-12",
+      "section_gap": "gap-8 md:gap-12 lg:gap-16",
+      "card_padding": "p-6"
+    },
+    "radius": {
+      "default": "0.5rem",
+      "sm": "0.375rem",
+      "lg": "0.75rem",
+      "xl": "1rem",
+      "full": "9999px"
+    },
+    "shadows": {
+      "sm": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+      "default": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+      "md": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+      "lg": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)",
+      "soft_color": "0 10px 40px -10px rgba(13, 148, 136, 0.15)"
+    }
+  },
+  "components": {
+    "buttons": {
+      "default": "h-10 px-4 py-2 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      "variants": {
+        "primary": "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg transition-all",
+        "secondary": "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        "outline": "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+        "ghost": "hover:bg-accent hover:text-accent-foreground",
+        "link": "text-primary underline-offset-4 hover:underline"
+      }
+    },
+    "cards": {
+      "base": "rounded-lg border bg-card text-card-foreground shadow-sm hover:shadow-md transition-shadow duration-200",
+      "header": "flex flex-col space-y-1.5 p-6",
+      "content": "p-6 pt-0",
+      "footer": "flex items-center p-6 pt-0"
+    },
+    "inputs": {
+      "base": "flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+    }
+  },
+  "visual_enhancers": {
+    "glassmorphism": "bg-white/70 backdrop-blur-md border border-white/20 shadow-sm",
+    "gradients": "Use subtle gradients for backgrounds to avoid flatness. E.g., from-teal-50/50 to-blue-50/50.",
+    "icons": "Use 'Lucide-React' or 'Phosphor Icons' (Duotone) for a technical yet friendly look.",
+    "charts": "Use 'Recharts' with custom tooltips (glassmorphism style) and rounded bars.",
+    "maps": "Use 'react-leaflet' with a custom light tile layer (e.g., CartoDB Positron) to match the clean aesthetic. Do NOT use default OpenStreetMap tiles as they are too colorful/cluttered."
+  },
+  "image_urls": {
+    "doctors": [
+      {
+        "url": "https://images.unsplash.com/photo-1612636320854-776180f479d8?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHw0fHxkb2N0b3IlMjBwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdHxlbnwwfHx8fDE3NzEzOTQyNTN8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Professional male doctor with glasses, blue scrubs",
+        "category": "hero_doctor"
+      },
+      {
+        "url": "https://images.pexels.com/photos/9862000/pexels-photo-9862000.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Smiling male doctor on stretcher",
+        "category": "profile_doctor"
+      },
+      {
+        "url": "https://images.unsplash.com/photo-1755189118414-14c8dacdb082?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1MDV8MHwxfHNlYXJjaHwxfHxkb2N0b3IlMjBwcm9mZXNzaW9uYWwlMjBwb3J0cmFpdHxlbnwwfHx8fDE3NzEzOTQyNTN8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Team of medical professionals",
+        "category": "team_section"
+      }
+    ],
+    "clinic": [
+      {
+        "url": "https://images.unsplash.com/photo-1762625570087-6d98fca29531?crop=entropy&cs=srgb&fm=jpg&ixid=M3w4NjA1OTN8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBtZWRpY2FsJTIwY2xpbmljJTIwaW50ZXJpb3J8ZW58MHx8fHwxNzcxMzk0MjUzfDA&ixlib=rb-4.1.0&q=85",
+        "description": "Modern waiting room",
+        "category": "background_clinic"
+      },
+      {
+        "url": "https://images.pexels.com/photos/7108324/pexels-photo-7108324.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Modern clinic hallway",
+        "category": "background_hallway"
+      }
+    ],
+    "patients": [
+      {
+        "url": "https://images.pexels.com/photos/6473732/pexels-photo-6473732.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Woman using health app on phone",
+        "category": "feature_app_usage"
+      },
+      {
+        "url": "https://images.pexels.com/photos/5712677/pexels-photo-5712677.jpeg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940",
+        "description": "Medicine reminder app close up",
+        "category": "feature_medication"
+      }
+    ],
+    "food": [
+      {
+        "url": "https://images.unsplash.com/photo-1649531794884-b8bb1de72e68?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDk1ODF8MHwxfHNlYXJjaHwxfHxoZWFsdGh5JTIwZm9vZCUyMHNhbGFkJTIwYm93bHxlbnwwfHx8fDE3NzEzOTQyNTV8MA&ixlib=rb-4.1.0&q=85",
+        "description": "Healthy salad bowl",
+        "category": "diet_plan"
+      }
+    ]
+  },
+  "instructions_to_main_agent": [
+    "1. INITIAL SETUP: Verify if 'tailwind.config.js' exists. If not, create a standard Tailwind v3 configuration using the colors and fonts defined above.",
+    "2. THEME ENFORCEMENT: Update 'index.css' to use the CSS variables for colors (e.g., --primary, --secondary) mapped to the hex codes provided. Ensure Dark Mode support is implemented via class strategy.",
+    "3. LAYOUT STRATEGY: Use the 'Bento Grid' strategy for the Dashboard. Use dense grids (gap-4) for data-heavy views and wide grids (gap-8) for the Landing Page.",
+    "4. COMPONENT LIBRARY: Use Shadcn/UI components as the base. You MUST customize them using the provided radius and shadow values. Do not use default Shadcn styles.",
+    "5. MAP INTEGRATION: When implementing 'Find Doctors', use OpenStreetMap (Leaflet). MANDATORY: Use a light/desaturated tile layer (e.g., 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png') to match the app aesthetic. Default OSM tiles are too colorful.",
+    "6. ACCESSIBILITY: Ensure all text meets WCAG AA contrast ratios. Use the provided primary/secondary colors which are pre-validated.",
+    "7. IMAGERY: Use the provided image URLs for placeholders. Do not use gray boxes.",
+    "8. CHARTS: Use 'recharts' for data visualization. Style them to match the theme (Teal/Orange palette).",
+    "9. ICONS: Use 'Lucide-React' for icons. Ensure they are sized correctly (w-4 h-4 for buttons, w-6 h-6 for features)."
+  ],
+  "UNIVERSAL_GUIDELINES_FOR_MAIN_AGENT": [
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition. Eg: 'transition: all'. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms.",
+    "You MUST NOT center align the app container, ie do not add '.App { text-align: center; }' in the css file. This disrupts the human natural reading flow of text.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER: use AI assistant Emoji characters for icons.",
+    "Every interaction needs micro-animations - hover states, transitions, parallax effects, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, custom cursors, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these image URLs. Missing categories (especially sponsor logos) = main agent will use placeholder text which is FORBIDDEN.",
+    "Prioritize using pre-existing components from src/components/ui when applicable.",
+    "Components MUST use named exports (export const ComponentName = ...).",
+    "Pages MUST use default exports (export default function PageName() {...}).",
+    "Use 'sonner' for toasts.",
+    "Sonner component are located in '/app/src/components/ui/sonner.tsx'."
+  ]
+}
