@@ -67,7 +67,19 @@ async def register(user: UserCreate, db: AsyncIOMotorDatabase = Depends(get_data
     new_user = await db.users.insert_one(user_dict)
     created_user = await db.users.find_one({"_id": new_user.inserted_id})
     logger.success(f"User registered successfully: {sanitized_email} (role: {user.role})")
-    return UserResponse(**created_user)
+    
+    # Generate access token
+    access_token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
+    token_data = {
+        "sub": sanitized_email,
+        "role": user.role,
+        "id": str(new_user.inserted_id),
+        "full_name": user_dict.get("full_name", "")
+    }
+    access_token = create_access_token(data=token_data, expires_delta=access_token_expires)
+    
+    user_response = UserResponse(**created_user)
+    return {"access_token": access_token, "token_type": "bearer", "user": user_response.dict(by_alias=True)}
 
 @router.post("/token")
 @limiter.limit("5/15minutes")  # Max 5 login attempts per 15 minutes
